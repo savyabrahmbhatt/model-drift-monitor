@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "model-drift-monitor"
+version = "0.1.0"
+description = "When should a deployed model be retrained? Drift alarms compared on real data, with MLflow tracking and a FastAPI service."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+  "fastapi>=0.115",
+  "mlflow>=3.0",
+  "numpy>=2.0",
+  "pandas>=2.2",
+  "pyarrow>=17",
+  "scikit-learn>=1.6",
+  "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["httpx2>=2", "pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+driftmon = "driftmon.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["driftmon"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
