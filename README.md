@@ -1,10 +1,19 @@
 # model-drift-monitor
 
+[![CI](https://github.com/savyabrahmbhatt/model-drift-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/savyabrahmbhatt/model-drift-monitor/actions/workflows/ci.yml)
+![scikit-learn 1.6+](https://img.shields.io/badge/scikit--learn-1.6+-c2620e?logo=scikitlearn&logoColor=white)
+![MLflow 3.x](https://img.shields.io/badge/MLflow-3.x-0194e2?logo=mlflow&logoColor=white)
+![FastAPI service](https://img.shields.io/badge/FastAPI-service-009688?logo=fastapi&logoColor=white)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776ab?logo=python&logoColor=white)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-555)](LICENSE)
+
 **A deployed model gets worse as the world changes. When should you retrain it?**
 
 This project replays 41,188 real bank marketing calls from May 2008 to November 2010, in order, through the financial crisis. A model is trained on the first 8,000 calls and then meets the rest in batches. Four retraining rules are compared.
 
 ## Results
+
+![The share of customers saying yes rises to 48.7%. The model that is never retrained keeps predicting about 2%, and the one retrained when its predictions are off reaches 25.6%](docs/drift.svg)
 
 | Retraining rule | Retrains | Brier score (lower is better) | Last 3 batches |
 |---|---|---|---|
