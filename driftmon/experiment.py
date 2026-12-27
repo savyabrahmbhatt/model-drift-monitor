@@ -19,10 +19,10 @@ Rule = Callable[[pd.DataFrame, pd.DataFrame, np.ndarray], bool]
 RULES: dict[str, Rule] = {
     "Never retrain": lambda trained_on, last, predicted: False,
     "Every batch": lambda trained_on, last, predicted: True,
-    "Inputs moved (PSI)": lambda trained_on, last, predicted: inputs_moved(
+    "Input drift (PSI)": lambda trained_on, last, predicted: inputs_moved(
         trained_on.drop(columns=TARGET), last.drop(columns=TARGET)
     ),
-    "Predictions off": lambda trained_on, last, predicted: predictions_off(
+    "Calibration trigger": lambda trained_on, last, predicted: predictions_off(
         predicted, last[TARGET].to_numpy()
     ),
 }
@@ -65,7 +65,7 @@ def summary(results: dict[str, pd.DataFrame]) -> str:
     lines = [
         f"{batches} batches of {BATCH:,} calls. Lower Brier score is better; higher AUC is better.",
         "",
-        "| Retraining rule | Retrains | Brier score | AUC | Brier, last 3 batches |",
+        "| Retraining policy | Retrains | Brier score | AUC | Brier, last 3 batches |",
         "|---|---|---|---|---|",
     ]
     for name, rows in results.items():
@@ -75,10 +75,10 @@ def summary(results: dict[str, pd.DataFrame]) -> str:
         )
     lines += [
         "",
-        "| Batch | Said yes | Never retrained model predicted | Predictions-off rule |",
+        "| Batch | Said yes | Never retrained model predicted | Calibration trigger |",
         "|---|---|---|---|",
     ]
-    never, rule = results["Never retrain"], results["Predictions off"]
+    never, rule = results["Never retrain"], results["Calibration trigger"]
     for i in range(batches):
         mark = " (retrained)" if rule.retrained_before[i] else ""
         lines.append(

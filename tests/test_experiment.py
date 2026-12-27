@@ -13,11 +13,11 @@ def fake_calls(batches: int) -> pd.DataFrame:
 
 
 def test_outcome_rule_retrains_only_after_seeing_the_change():
-    rows = replay(fake_calls(4), RULES["Predictions off"])
+    rows = replay(fake_calls(4), RULES["Calibration trigger"])
     # Batch 0 is normal and batch 1 is the surprise, so the first new model scores batch 2.
     assert list(rows.retrained_before[:3]) == [False, False, True]
     assert rows.predicted_rate[2] > rows.predicted_rate[1]
 
 
 def test_input_rule_misses_a_change_that_is_only_in_the_answers():
-    assert not replay(fake_calls(4), RULES["Inputs moved (PSI)"]).retrained_before.any()
+    assert not replay(fake_calls(4), RULES["Input drift (PSI)"]).retrained_before.any()

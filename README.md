@@ -7,33 +7,33 @@
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776ab?logo=python&logoColor=white)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-555)](LICENSE)
 
-**A deployed model gets worse as the world changes. When should you retrain it?**
+**Retraining policies compared under real distribution drift, with experiment tracking in MLflow and a FastAPI inference service.**
 
-This project replays 41,188 real bank marketing calls from May 2008 to November 2010, in order, through the financial crisis. A model is trained on the first 8,000 calls and then meets the rest in batches. Four retraining rules are compared.
+Drift monitors tend to watch the inputs. This project asks whether that is the right signal. It replays 41,188 bank marketing calls from May 2008 to November 2010 in time order, using prequential (test-then-train) evaluation. A gradient-boosted classifier is trained on the first 8,000 calls, then scored on each batch of 2,000 before it may learn from it.
 
 ## Results
 
 ![The share of customers saying yes rises to 48.7%. The model that is never retrained keeps predicting about 2%, and the one retrained when its predictions are off reaches 25.6%](docs/drift.svg)
 
-| Retraining rule | Retrains | Brier score (lower is better) | Last 3 batches |
+| Retraining policy | Retrains | Brier score (lower is better) | Last 3 batches |
 |---|---|---|---|
 | Never retrain | 0 | 0.115 | 0.299 |
 | Every batch | 15 | 0.099 | 0.220 |
-| Inputs moved (PSI above 0.25) | 15 | 0.099 | 0.220 |
-| Predictions off | 9 | 0.099 | 0.221 |
+| Input drift (PSI above 0.25) | 15 | 0.099 | 0.220 |
+| Calibration trigger | 9 | 0.099 | 0.221 |
 
-- **The popular alarm was no alarm at all.** PSI is widely used to detect drift. Here some input had always moved past the usual 0.25 limit, so the rule retrained after every batch.
-- **Checking predictions against real answers did as well with 9 retrains instead of 15.** It retrains when the predicted and actual yes rates differ by more than chance explains.
-- **A stale model fails quietly.** In the last batch, 48.7% of customers said yes. The model that was never retrained predicted 2.0%.
-- **Retraining is not a cure.** Even the best rule predicted 25.6% for that batch, because it can only learn from a change after seeing it.
+- **PSI had no discriminating power here.** At the conventional 0.25 threshold, at least one of 19 features had always shifted, so the policy collapsed into retraining on every batch.
+- **The calibration trigger matched it with 40% fewer retrains.** It fires when the mean predicted rate differs from the observed rate by more than three standard errors, assuming independent Bernoulli outcomes.
+- **Stale models fail silently.** In the final batch the positive rate reached 48.7%. The frozen model predicted 2.0%.
+- **Retraining lags the drift.** Even the best policy predicted 25.6% for that batch, because a rolling window still holds mostly pre-shift data.
 
 [Every batch](RESULTS.md)
 
 ### Limits
 
-- **The model ranks customers poorly.** Its AUC is 0.50 to 0.53, close to guessing. I left out call length, which many published results on this data include, because nobody knows it before making the call. The comparison is about the predicted *rate*, not about picking customers.
-- **This is one dataset and one threshold per alarm.** Other data could favour PSI, and tuning its limit would reduce the false alarms.
-- **Answers arrive one batch late here.** When they take months, as with loan defaults, input alarms may be all you have.
+- **Discrimination is weak.** AUC is 0.50 to 0.53, close to chance, so this is a study of calibration under drift, not a useful lead-scoring model. I excluded call duration as target leakage, because it is only known after the call ends.
+- **One dataset, one threshold per trigger.** Other data could favour PSI, and tuning its threshold would reduce false alarms.
+- **Labels arrive one batch late here.** When label delay is months, as in credit risk, input drift may be the only early signal.
 
 ## Run it
 
@@ -49,19 +49,19 @@ pytest
 
 See every run with `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
-## How it fits together
+## Architecture
 
 | File | Job |
 |---|---|
-| `data.py` | Downloads the data, checks its hash, and drops the column that leaks the answer |
-| `alarms.py` | The two alarms: PSI on inputs, and predicted against actual rates |
-| `experiment.py` | Replays the calls. Each batch is predicted before any model can learn from it |
-| `service.py` | FastAPI service that loads the newest model from MLflow and validates every request |
+| `data.py` | Downloads the data, checks its hash, and drops the leaking feature |
+| `alarms.py` | The two triggers: PSI on input features, and a calibration test on predicted against observed rates |
+| `experiment.py` | Prequential replay with a rolling 8,000-row training window |
+| `service.py` | FastAPI service that loads the newest logged model from MLflow and validates requests with Pydantic |
 
 ## Next
 
-- [ ] Alarm on several quiet batches in a row, not one, and compare the number of retrains
-- [ ] Try window sizes from 2,000 to 16,000 calls
-- [ ] Log live requests from the service and run the alarms on them
+- [ ] Add hysteresis: require several breaches before retraining, then compare the retrain count
+- [ ] Sweep training windows from 2,000 to 16,000 rows on a common evaluation range
+- [ ] Log live requests from the service and run the triggers on them
 
 Data: [Bank Marketing](https://archive.ics.uci.edu/dataset/222/bank+marketing), S. Moro, P. Rita and P. Cortez, UCI Machine Learning Repository, CC BY 4.0. Code: [MIT](LICENSE).

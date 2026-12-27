@@ -2,14 +2,14 @@
 
 16 batches of 2,000 calls. Lower Brier score is better; higher AUC is better.
 
-| Retraining rule | Retrains | Brier score | AUC | Brier, last 3 batches |
+| Retraining policy | Retrains | Brier score | AUC | Brier, last 3 batches |
 |---|---|---|---|---|
 | Never retrain | 0 | 0.115 | 0.497 | 0.299 |
 | Every batch | 15 | 0.099 | 0.533 | 0.220 |
-| Inputs moved (PSI) | 15 | 0.099 | 0.533 | 0.220 |
-| Predictions off | 9 | 0.099 | 0.531 | 0.221 |
+| Input drift (PSI) | 15 | 0.099 | 0.533 | 0.220 |
+| Calibration trigger | 9 | 0.099 | 0.531 | 0.221 |
 
-| Batch | Said yes | Never retrained model predicted | Predictions-off rule |
+| Batch | Said yes | Never retrained model predicted | Calibration trigger |
 |---|---|---|---|
 | 1 | 4.2% | 3.5% | 3.5% |
 | 2 | 4.3% | 3.6% | 3.6% |
